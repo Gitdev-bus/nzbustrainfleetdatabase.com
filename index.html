@@ -1693,7 +1693,7 @@ if (operatorLinks) {
         terrace: "Te Parehua o",
         crescent: "Te Ara Piko o",
         rise: "Te Ara Pinakī o",
-        way: "Te Ara Peka",
+        way: "Te Ara Peka o",
         mountain: "Maunga",
         plaza: "Te Huinga Toa", park: "Te Papa Rēhia o"
       };
@@ -2078,8 +2078,8 @@ if (operatorLinks) {
             interactive: false
           });
           const popup = document.createElement("div");
-          const name = document.createElement("strong");
-          const id = document.createElement("small");
+          const name = document.createElement("div");
+          const id = document.createElement("div");
           const stopNumber = String(stop?.stop_code || "").trim();
           // Use the shared Māori stop-name translator so map markers and
           // vehicle stop-distance information always display the same names.

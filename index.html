@@ -1692,7 +1692,7 @@ if (operatorLinks) {
         parade: "Te Ara Tūmatanui o", pde: "Te Ara Tūmatanui o",
         terrace: "Te Parehua o",
         crescent: "Te Ara Piko o",
-        rise: "Te Ara Pinaki o",
+        rise: "Te Ara Pinakī o",
         way: "Te Ara Peka",
         mountain: "Maunga",
         plaza: "Te Huinga Toa", park: "Te Papa Rēhia o"
@@ -2079,6 +2079,7 @@ if (operatorLinks) {
           });
           const popup = document.createElement("div");
           const name = document.createElement("strong");
+          const id = document.createElement("small");
           // Use the shared Māori stop-name translator so map markers and
           // vehicle stop-distance information always display the same names.
           const maoriStopName = getMaoriStopName(stopName) || stopName;

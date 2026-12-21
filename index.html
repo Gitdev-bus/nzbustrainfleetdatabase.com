@@ -2080,6 +2080,7 @@ if (operatorLinks) {
           const popup = document.createElement("div");
           const name = document.createElement("strong");
           const id = document.createElement("small");
+          const stopNumber = String(stop?.stop_code || "").trim();
           // Use the shared Māori stop-name translator so map markers and
           // vehicle stop-distance information always display the same names.
           const maoriStopName = getMaoriStopName(stopName) || stopName;

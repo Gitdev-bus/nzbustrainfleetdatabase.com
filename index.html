@@ -2077,64 +2077,9 @@ if (operatorLinks) {
           });
           const popup = document.createElement("div");
           const name = document.createElement("strong");
-          // Build a Māori-first label for recognised stop locations and road names.
-          const roadTypes = {
-            "street": { prefix: "Te Tiriti o" },
-            "st": { prefix: "Te Tiriti o" },
-            "road": { prefix: "Te Huarahi o" },
-            "rd": { prefix: "Te Huarahi o" },
-            "avenue": { prefix: "Te Ara Hāngai o" },
-            "ave": { prefix: "Te Ara Hāngai o" },
-            "drive": { prefix: "Te Ara Āwhio o" },
-            "dr": { prefix: "Te Ara Āwhio o" },
-            "lane": { prefix: "Te Ara Kūiti o" },
-            "ln": { prefix: "Te Ara Kūiti o" },
-            "boulevard": { prefix: "Te Ara Rākai o" },
-            "blvd": { prefix: "Te Ara Rākai o" },
-            "place": { prefix: "Te Ara Kēremutu o" },
-            "pl": { prefix: "Te Ara Kēremutu o" },
-            "parade": { prefix: "Te Ara Tūmatanui o" },
-            "pde": { prefix: "Te Ara Tūmatanui o" },
-            "plaza": { prefix: "Te Huinga Toa" },
-            "park": { prefix: "Te Papa Rēhia o" }
-          };
-          const namedPlaceTranslations = {
-            "paradice ice skating": "Te Reti Kōpaka o Paradice",
-            "botany super clinic": "Te Pokapū Mātanga o Botany",
-            "cockle bay school": "Te Kura Cockle Bay",
-            "howick village": "Te Kāinga o Howick"
-          };
-          const translateStopPart = part => {
-            const cleaned = part.trim().replace(/\s+/g, " ");
-            const namedTranslation = namedPlaceTranslations[cleaned.toLowerCase()];
-            if (namedTranslation) return namedTranslation;
-            const intermediateMatch = cleaned.match(/^(.+?)\s+Intermediate$/i);
-            if (intermediateMatch) return "Te Kura Waenga o " + intermediateMatch[1].trim();
-            const schoolMatch = cleaned.match(/^(.+?)\s+School$/i);
-            if (schoolMatch) return "Te Kura " + schoolMatch[1].trim();
-            const collegeMatch = cleaned.match(/^(.+?)\s+College$/i);
-            if (collegeMatch) return "Te Kura Tuarua o " + collegeMatch[1].trim();
-            const shopsMatch = cleaned.match(/^(.+?)\s+Shops?$/i);
-            if (shopsMatch) return "Ngā Toa o " + shopsMatch[1].trim();
-            const villageMatch = cleaned.match(/^(.+?)\s+Village$/i);
-            if (villageMatch) return "Te Kāinga o " + villageMatch[1].trim();
-            const townCentreMatch = cleaned.match(/^(.+?)\s+Town Centre$/i);
-            if (townCentreMatch) return "Te Pokapū Tāone o " + townCentreMatch[1].trim();
-            const match = cleaned.match(/^(.+?)\s+(Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Ln|Boulevard|Blvd|Place|Pl|Parade|Pde|Plaza|Park)$/i);
-            if (!match) return "";
-            const type = roadTypes[match[2].toLowerCase()];
-            return type ? type.prefix + " " + match[1].trim() : "";
-          };
-          const intersectionParts = stopName.split(/\s*(?:\/|&|\band\b)\s*/i).filter(Boolean);
-          const translatedParts = intersectionParts.map(part => translateStopPart(part).replace(/\s+Bay$/i, ""));
-          const hasTranslation = translatedParts.length > 0 && translatedParts.every(Boolean);
-          const maoriStopName = hasTranslation
-            ? translatedParts.length === 1
-              ? translatedParts[0]
-              : translatedParts.slice(0, -1).join(" ") + " mā " + translatedParts[translatedParts.length - 1]
-            : stopName;
-          const id = document.createElement("div");
-          const stopNumber = stopId.split("-")[0].match(/^\d{4}/)?.[0] || stopId.split("-")[0];
+          // Use the shared Māori stop-name translator so map markers and
+          // vehicle stop-distance information always display the same names.
+          const maoriStopName = getMaoriStopName(stopName) || stopName;
           name.textContent = maoriStopName + " - " + stopName;
           id.textContent = "Stop Number: " + stopNumber;
           popup.append(name, id);

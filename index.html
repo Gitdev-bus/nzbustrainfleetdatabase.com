@@ -1690,6 +1690,8 @@ if (operatorLinks) {
         boulevard: "Te Ara Rākai o", blvd: "Te Ara Rākai o",
         place: "Te Ara Kēremutu o", pl: "Te Ara Kēremutu o",
         parade: "Te Ara Tūmatanui o", pde: "Te Ara Tūmatanui o",
+        terrace: "Te Parehua",
+        crescent: "Te Ara Piko",
         plaza: "Te Huinga Toa", park: "Te Papa Rēhia o"
       };
       const named = {
@@ -1704,6 +1706,9 @@ if (operatorLinks) {
         if (named[cleaned.toLowerCase()]) return named[cleaned.toLowerCase()];
         let match = cleaned.match(/^(.+?)\s+Intermediate$/i);
         if (match) return "Te Kura Waenga o " + match[1].trim();
+        match = cleaned.match(/^(.+?)\s+Primary School$/i);
+        if (match) return "Te Kura Tuatahi o " + match[1].trim();
+        if (/^Primary School$/i.test(cleaned)) return "Te Kura Tuatahi";
         match = cleaned.match(/^(.+?)\s+School$/i);
         if (match) return "Te Kura " + match[1].trim();
         match = cleaned.match(/^(.+?)\s+College$/i);

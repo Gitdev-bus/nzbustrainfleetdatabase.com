@@ -3334,3 +3334,96 @@ body:has(.quick-stats) .quick-stats {
   margin-top: 20px;
 }
 
+
+
+/* 2026 Year in Review announcement */
+.year-review-announcement {
+  display: block;
+  border-left-color: #075467;
+  background: linear-gradient(110deg, #ffffff 0%, #f5fafc 100%);
+}
+.year-review-announcement .announcement-label {
+  display: inline-flex;
+  width: fit-content;
+  margin-bottom: 10px;
+  color: #075467;
+  background: #e8f3f6;
+  border-color: #c9e0e8;
+}
+.year-review-announcement h3 {
+  color: #303b4d;
+  font-size: 1.45rem;
+  margin-bottom: 6px;
+}
+.year-review-intro,
+.year-review-closing {
+  color: var(--ink);
+  font-size: .98rem;
+  line-height: 1.7;
+}
+.year-review-intro { margin: 0 0 12px !important; }
+.year-review-closing { margin: 14px 0 0 !important; }
+.year-review-achievements {
+  position: relative;
+  overflow: hidden;
+  margin: 18px 0 0;
+  padding: 22px 24px 20px;
+  border: 1px solid #d8e4ed;
+  border-radius: 16px;
+  background: #f6fafc;
+}
+.year-review-achievements::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9px;
+  background: repeating-linear-gradient(45deg, #cf2929 0 18px, #fff 18px 36px, #17652b 36px 54px, #fff 54px 72px);
+}
+.year-review-achievements h4 {
+  margin: 8px 0 16px;
+  color: #30343a;
+  text-align: center;
+  font-size: 1.25rem;
+}
+.year-review-achievement-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+  color: #424b55;
+  font-size: .96rem;
+}
+.year-review-achievement-name { font-weight: 700; }
+.year-review-achievement-dots {
+  flex: 1 1 auto;
+  min-width: 12px;
+  border-bottom: 2px dotted #c4d3df;
+  transform: translateY(-3px);
+}
+.year-review-achievement-result {
+  color: #192536;
+  font-weight: 800;
+  text-align: right;
+}
+@media (max-width: 520px) {
+  .year-review-achievements { padding: 18px 14px 14px; }
+  .year-review-achievement-row { gap: 7px; font-size: .83rem; }
+  .year-review-achievement-result { max-width: 43%; }
+}
+:root[data-theme="dark"] .year-review-announcement {
+  background: linear-gradient(110deg, #182a32 0%, #1b3039 100%);
+}
+:root[data-theme="dark"] .year-review-announcement h3,
+:root[data-theme="dark"] .year-review-achievements h4,
+:root[data-theme="dark"] .year-review-achievement-result {
+  color: #e7eef5;
+}
+:root[data-theme="dark"] .year-review-achievements {
+  background: #172a35;
+  border-color: #38505d;
+}
+:root[data-theme="dark"] .year-review-achievement-row,
+:root[data-theme="dark"] .year-review-intro,
+:root[data-theme="dark"] .year-review-closing {
+  color: #d5e0e8;
+}

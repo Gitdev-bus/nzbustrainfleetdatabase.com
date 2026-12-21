@@ -2085,7 +2085,9 @@ if (operatorLinks) {
           // vehicle stop-distance information always display the same names.
           const maoriStopName = getMaoriStopName(stopName) || stopName;
           name.textContent = maoriStopName + " - " + stopName;
+          name.style.display = "block";
           id.textContent = "Stop Number: " + stopNumber;
+          id.style.display = "block";
           popup.append(name, id);
           stopMarker.bindPopup(popup);
           stopLayers = { hit: stopMarker, dot: visibleStopDot, lat, lon, hitRadius };

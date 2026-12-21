@@ -1692,6 +1692,8 @@ if (operatorLinks) {
         parade: "Te Ara Tūmatanui o", pde: "Te Ara Tūmatanui o",
         terrace: "Te Parehua o",
         crescent: "Te Ara Piko o",
+        rise: "Te Ara Pinaki o",
+        way: "Te Ara Peka",
         mountain: "Maunga",
         plaza: "Te Huinga Toa", park: "Te Papa Rēhia o"
       };
@@ -1721,7 +1723,7 @@ if (operatorLinks) {
         match = cleaned.match(/^(.+?)\s+Town Centre$/i);
         if (match) return "Te Pokapū Tāone o " + match[1].trim();
         if (/^Mountain Road$/i.test(cleaned)) return "Te Huarahi o Maunga";
-        match = cleaned.match(/^(.+?)\s+(Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Ln|Boulevard|Blvd|Place|Pl|Parade|Pde|Terrace|Crescent|Plaza|Park)$/i);
+        match = cleaned.match(/^(.+?)\s+(Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Ln|Boulevard|Blvd|Place|Pl|Parade|Pde|Terrace|Crescent|Rise|Way|Plaza|Park)$/i);
         if (!match) return "";
         const prefix = roadTypes[match[2].toLowerCase()];
         return prefix ? prefix + " " + match[1].trim() : "";

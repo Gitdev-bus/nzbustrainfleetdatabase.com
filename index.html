@@ -2907,11 +2907,15 @@ if (operatorLinks) {
               return null;
             };
 
-            if (!currentStop || !currentStopName) {
-              currentStop = chooseNextTripStop();
-              if (currentStop) {
-                currentStopName = String(currentStop.stop_name || "").trim();
-              } else if (!currentStopName) {
+            // Prefer the vehicle's trip sequence even when AT keeps sending a
+            // stale vehicle.stop_id. That field can remain stuck on the first
+            // stop for the entire trip, so it must be a fallback only.
+            const tripSequenceStop = chooseNextTripStop();
+            if (tripSequenceStop) {
+              currentStop = tripSequenceStop;
+              currentStopName = String(tripSequenceStop.stop_name || "").trim();
+            } else if (!currentStop || !currentStopName) {
+              if (!currentStopName) {
                 const nextUpdate = stopUpdates.find(update => update.stopId &&
                   (!Number.isFinite(lastDepartedStopSequence) || !Number.isFinite(update.sequence) ||
                    update.sequence > lastDepartedStopSequence));

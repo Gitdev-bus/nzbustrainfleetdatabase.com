@@ -1724,9 +1724,12 @@ if (operatorLinks) {
         match = cleaned.match(/^(.+?)\s+Town Centre$/i);
         if (match) return "Te Pokapū Tāone o " + match[1].trim();
         if (/^Mountain Road$/i.test(cleaned)) return "Te Huarahi o Maunga";
-        match = cleaned.match(/^(.+?)\s+(Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Ln|Boulevard|Blvd|Place|Pl|Parade|Pde|Terrace|Crescent|Rise|Way|Plaza|Park|Reserve|Res)$/i);
+        match = cleaned.match(/^(.+?)\s+(Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Ln|Boulevard|Blvd|Place|Pl|Parade|Pde|Terrace|Crescent|Rise|Way|Plaza|Park|Reserve|Res|Green)$/i);
         if (!match) return "";
-        const prefix = roadTypes[match[2].toLowerCase()];
+        const type = match[2].toLowerCase();
+        const prefix = roadTypes[type];
+        if (type === "parade" || type === "pde") return "Te Ara Tūmatanui";
+        if (type === "green") return "Te Mauti o";
         return prefix ? prefix + " " + match[1].trim() : "";
       };
       const parts = String(stopName || "").split(/\s*(?:\/|&|\band\b)\s*/i).filter(Boolean);

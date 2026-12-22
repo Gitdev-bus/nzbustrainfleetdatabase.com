@@ -1689,7 +1689,7 @@ if (operatorLinks) {
         lane: "Te Ara Kūiti o", ln: "Te Ara Kūiti o",
         boulevard: "Te Ara Rākai o", blvd: "Te Ara Rākai o",
         place: "Te Ara Kēremutu o", pl: "Te Ara Kēremutu o",
-        parade: "Te Ara Tūmatanui o", pde: "Te Ara Tūmatanui o",
+        parade: "Te Tūmatanui o", pde: "Te Tūmatanui o",
         terrace: "Te Parehua o",
         crescent: "Te Ara Piko o",
         rise: "Te Ara Pinakī o",
@@ -1728,7 +1728,7 @@ if (operatorLinks) {
         if (!match) return "";
         const type = match[2].toLowerCase();
         const prefix = roadTypes[type];
-        if (type === "parade" || type === "pde") return "Te Ara Tūmatanui";
+        if (type === "parade" || type === "pde") return "Te Tūmatanui";
         if (type === "boulevard" || type === "blvd") return match[1].trim().toLowerCase() === "boulevard" ? "Te Ara Rākai" : prefix + " " + match[1].trim();
         if (type === "green") return "Te Mauti o";
         return prefix ? prefix + " " + match[1].trim() : "";

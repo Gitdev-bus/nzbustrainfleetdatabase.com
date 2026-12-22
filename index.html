@@ -2332,7 +2332,7 @@ if (operatorLinks) {
         closeButton: true,
         autoPan: true,
         maxWidth: 320,
-        offset: L.point(0, -46),
+        offset: L.point(0, -76),
         className: "live-vehicle-click-card"
       })
         .setLatLng(marker.getLatLng())
@@ -2606,8 +2606,8 @@ if (operatorLinks) {
                 map._liveSharedHoverTooltip = L.tooltip({
                   permanent: false,
                   interactive: false,
-                  direction: "right",
-                  offset: [14, 0],
+                  direction: "top",
+                  offset: [0, -58],
                   opacity: 1,
                   className: "live-vehicle-hover-card"
                 });

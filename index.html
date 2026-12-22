@@ -2864,14 +2864,6 @@ if (operatorLinks) {
 
             const chooseNextTripStop = () => {
               const findStop = stopId => busStopDataById.get(String(stopId || "").trim()) || null;
-              // A supplied stop_id is authoritative: IN_TRANSIT_TO/INCOMING_AT
-              // refers to the stop the vehicle is approaching; STOPPED_AT is
-              // the stop it is currently serving.
-              if (currentStopId) {
-                const suppliedStop = findStop(currentStopId);
-                if (suppliedStop) return suppliedStop;
-              }
-
               const chooseBySequence = (items, getId, getSequence) => {
                 let candidates = items.filter(item => getId(item) && Number.isFinite(getSequence(item)));
                 if (hasCurrentSequence) {
@@ -2901,6 +2893,14 @@ if (operatorLinks) {
                 item => Number(item.stop_sequence)
               );
               if (scheduledStop) return scheduledStop;
+
+              // Some vehicle records keep reporting the first stop_id for the
+              // whole trip. Only use that ID after sequence-based trip stops
+              // have been checked, so the displayed stop can advance.
+              if (currentStopId) {
+                const suppliedStop = findStop(currentStopId);
+                if (suppliedStop) return suppliedStop;
+              }
 
               // If AT supplies a stop ID but its coordinates have not loaded,
               // retain its name for the status rather than guessing another stop.

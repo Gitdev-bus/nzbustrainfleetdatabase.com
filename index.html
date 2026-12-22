@@ -2866,13 +2866,17 @@ if (operatorLinks) {
               const findStop = stopId => busStopDataById.get(String(stopId || "").trim()) || null;
               const chooseBySequence = (items, getId, getSequence) => {
                 let candidates = items.filter(item => getId(item) && Number.isFinite(getSequence(item)));
-                if (hasCurrentSequence) {
-                  const atOrAfter = candidates.filter(item => getSequence(item) >= currentSequence);
-                  const after = candidates.filter(item => getSequence(item) > currentSequence);
-                  candidates = isStoppedAt ? (atOrAfter.length ? atOrAfter : after) : (atOrAfter.length ? atOrAfter : after);
-                } else if (Number.isFinite(lastDepartedStopSequence)) {
+
+                // Vehicle.current_stop_sequence can remain stuck at the first
+                // stop. A realtime departure event is stronger evidence that
+                // the bus has left a stop, so never let a stale vehicle
+                // sequence pull the selected stop backwards.
+                if (Number.isFinite(lastDepartedStopSequence)) {
                   candidates = candidates.filter(item => getSequence(item) > lastDepartedStopSequence);
+                } else if (hasCurrentSequence) {
+                  candidates = candidates.filter(item => getSequence(item) >= currentSequence);
                 }
+
                 for (const item of candidates) {
                   const found = findStop(getId(item));
                   if (found) return found;

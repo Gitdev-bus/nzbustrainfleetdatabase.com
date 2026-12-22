@@ -1709,20 +1709,34 @@ if (operatorLinks) {
       const maoriNumber = number => {
         const units = ["", "tahi", "rua", "toru", "whā", "rima", "ono", "whitu", "waru", "iwa"];
         const value = Number(number);
-        if (!Number.isInteger(value) || value < 1 || value > 99) return "";
-        if (value < 10) return units[value];
-        if (value === 10) return "tekau";
-        const tens = Math.floor(value / 10);
-        const ones = value % 10;
-        const tensWords = ["", "tekau", "rua tekau", "toru tekau", "whā tekau", "rima tekau", "ono tekau", "whitu tekau", "waru tekau", "iwa tekau"];
-        return tensWords[tens] + (ones ? " mā " + units[ones] : "");
+        if (!Number.isInteger(value) || value < 1 || value > 999) return "";
+        const underHundred = n => {
+          if (n < 10) return units[n];
+          if (n === 10) return "tekau";
+          const tens = Math.floor(n / 10);
+          const ones = n % 10;
+          const tensWords = ["", "tekau", "rua tekau", "toru tekau", "whā tekau", "rima tekau", "ono tekau", "whitu tekau", "waru tekau", "iwa tekau"];
+          return tensWords[tens] + (ones ? " mā " + units[ones] : "");
+        };
+        if (value < 100) return underHundred(value);
+        const hundreds = Math.floor(value / 100);
+        const remainder = value % 100;
+        return units[hundreds] + " rau" + (remainder ? " " + underHundred(remainder) : "");
       };
       const translatePart = part => {
         const cleaned = part.trim().replace(/\bPakuranga\b/gi, "Pakūranga").replace(/\s+/g, " ");
-        const numberedName = cleaned.match(/^(\d+)\s+(.+)$/);
+        const numberedName = cleaned.match(/^(\\d+)\\s+(.+)$/);
         if (numberedName) {
           const numberInMaori = maoriNumber(numberedName[1]);
-          if (numberInMaori) return numberInMaori.split(/\\s+/).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ") + " o " + numberedName[2].trim();
+          const translatedAddress = translatePart(numberedName[2]);
+          if (numberInMaori && translatedAddress) {
+            const capitalisedNumber = numberInMaori.replace(/(^|\\s)\\S/g, letter => letter.toUpperCase());
+            return capitalisedNumber + " o " + translatedAddress;
+          }
+          if (numberInMaori) {
+            const capitalisedNumber = numberInMaori.replace(/(^|\\s)\\S/g, letter => letter.toUpperCase());
+            return capitalisedNumber + " o " + numberedName[2].trim();
+          }
         }
         if (named[cleaned.toLowerCase()]) return named[cleaned.toLowerCase()];
         let match = cleaned.match(/^(.+?)\s+Intermediate$/i);

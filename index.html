@@ -2231,10 +2231,9 @@ if (operatorLinks) {
       if (points.length < 2) return;
 
       const layer = L.layerGroup();
-      L.polyline(points, {
-        color: "#087a8f", weight: 5, opacity: 0.88,
-        lineCap: "round", lineJoin: "round"
-      }).addTo(layer);
+      // Do not join stop coordinates with straight-line segments: that creates
+      // misleading zig-zag routes across roads, parks and waterways. Until a
+      // matching GTFS shape is available, show the actual trip's clickable stops.
 
       for (const stop of remainingStops) {
         const stopMarker = L.circleMarker([stop.lat, stop.lon], {
@@ -2921,10 +2920,28 @@ if (operatorLinks) {
               const departedFloor = Number.isFinite(lastDepartedStopSequence)
                 ? lastDepartedStopSequence
                 : Number.NEGATIVE_INFINITY;
-              const progressFloor = Math.max(
+              let progressFloor = Math.max(
                 departedFloor,
                 Number.isFinite(previousGpsSequence) ? previousGpsSequence : Number.NEGATIVE_INFINITY
               );
+
+              // A GPS-selected stop remains the target while the bus is nearby.
+              // Once it has moved clearly beyond that stop, advance to the next
+              // stop on this exact trip instead of repeatedly reporting the one
+              // it has already left (e.g. Panmure Stop B -> Williams Avenue).
+              if (Number.isFinite(previousGpsSequence)) {
+                const previousItem = scheduledStops.find(item =>
+                  Number(item?.stop_sequence) === previousGpsSequence
+                );
+                const previousStop = previousItem ? findStop(previousItem.stop_id) : null;
+                if (previousStop && getStopDistance(previousStop) > 85) {
+                  const nextItem = scheduledStops.find(item =>
+                    Number(item?.stop_sequence) > previousGpsSequence && item?.stop_id
+                  );
+                  if (nextItem) progressFloor = Number(nextItem.stop_sequence);
+                }
+              }
+
               const gpsCandidates = scheduledStops.filter(item => {
                 const sequence = Number(item?.stop_sequence);
                 return item?.stop_id && Number.isFinite(sequence) && sequence >= progressFloor;
@@ -2942,6 +2959,10 @@ if (operatorLinks) {
               }
               if (nearestScheduledStop) {
                 marker._lastGpsStopSequence = nearestScheduledStop.sequence;
+                marker._gpsPassedStopSequence = Number.isFinite(previousGpsSequence) &&
+                  nearestScheduledStop.sequence > previousGpsSequence
+                  ? previousGpsSequence
+                  : departedFloor;
                 return nearestScheduledStop.stop;
               }
 
@@ -3046,8 +3067,13 @@ if (operatorLinks) {
             labelName,
             routeId,
             routeStops,
-            routePassedSequence: lastDepartedStopSequence,
-            routeCurrentStopSequence: hasCurrentSequence ? currentSequence : NaN,
+            routePassedSequence: Math.max(
+              lastDepartedStopSequence,
+              Number.isFinite(Number(marker._gpsPassedStopSequence))
+                ? Number(marker._gpsPassedStopSequence)
+                : Number.NEGATIVE_INFINITY
+            ),
+            routeCurrentStopSequence: hasCurrentSequence ? currentSequence : Number(marker._lastGpsStopSequence),
             vehicleLat: lat,
             vehicleLon: lon,
             routeName: displayRouteLabel || routeId,

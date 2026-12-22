@@ -1706,8 +1706,24 @@ if (operatorLinks) {
         "howick village": "Te Kāinga o Howick",
         "highland park pakūranga road": "Te Huarahi o te Papa Rēhia o Highland ki Pakūranga"
       };
+      const maoriNumber = number => {
+        const units = ["", "tahi", "rua", "toru", "whā", "rima", "ono", "whitu", "waru", "iwa"];
+        const value = Number(number);
+        if (!Number.isInteger(value) || value < 1 || value > 99) return "";
+        if (value < 10) return units[value];
+        if (value === 10) return "tekau";
+        const tens = Math.floor(value / 10);
+        const ones = value % 10;
+        const tensWords = ["", "tekau", "rua tekau", "toru tekau", "whā tekau", "rima tekau", "ono tekau", "whitu tekau", "waru tekau", "iwa tekau"];
+        return tensWords[tens] + (ones ? " mā " + units[ones] : "");
+      };
       const translatePart = part => {
         const cleaned = part.trim().replace(/\bPakuranga\b/gi, "Pakūranga").replace(/\s+/g, " ");
+        const numberedName = cleaned.match(/^(\d+)\s+(.+)$/);
+        if (numberedName) {
+          const numberInMaori = maoriNumber(numberedName[1]);
+          if (numberInMaori) return numberInMaori + " o " + numberedName[2].trim();
+        }
         if (named[cleaned.toLowerCase()]) return named[cleaned.toLowerCase()];
         let match = cleaned.match(/^(.+?)\s+Intermediate$/i);
         if (match) return "Te Kura Waenga o " + match[1].trim();

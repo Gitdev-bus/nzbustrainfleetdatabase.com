@@ -1722,7 +1722,7 @@ if (operatorLinks) {
         const numberedName = cleaned.match(/^(\d+)\s+(.+)$/);
         if (numberedName) {
           const numberInMaori = maoriNumber(numberedName[1]);
-          if (numberInMaori) return numberInMaori + " o " + numberedName[2].trim();
+          if (numberInMaori) return numberInMaori.split(/\\s+/).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ") + " o " + numberedName[2].trim();
         }
         if (named[cleaned.toLowerCase()]) return named[cleaned.toLowerCase()];
         let match = cleaned.match(/^(.+?)\s+Intermediate$/i);

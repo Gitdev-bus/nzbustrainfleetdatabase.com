@@ -1703,7 +1703,16 @@ if (operatorLinks) {
         mountain: "Maunga",
         plaza: "Te Huinga Toa", park: "Te Papa Rēhia o",
         reserve: "Te Papa Rāhui o", res: "Te Papa Rāhui o",
-        domain: "Te Papa Raurarahi o"
+        domain: "Te Papa Raurarahi o",
+        court: "Pākati",
+        close: "Ara Kati",
+        highway: "Ara Matua",
+        esplanade: "Paretahi",
+        grove: "Ara Hāpua",
+        circle: "Porowhita",
+        gardens: "Māra",
+        mews: "Ara Kūiti",
+        square: "Tapawhā"
       };
       const named = {
         "fisher parade": "Te Ara Tūmatanui o Fisher",
@@ -1762,7 +1771,7 @@ if (operatorLinks) {
         match = cleaned.match(/^(.+?)\s+Town Centre$/i);
         if (match) return "Te Pokapū Tāone o " + match[1].trim();
         if (/^Mountain Road$/i.test(cleaned)) return "Te Huarahi o Maunga";
-        match = cleaned.match(/^(.+?)\s+(Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Ln|Boulevard|Blvd|Place|Pl|Parade|Pde|Terrace|Crescent|Rise|Way|Plaza|Park|Reserve|Res|Green|Domain)$/i);
+        match = cleaned.match(/^(.+?)\s+(Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Ln|Boulevard|Blvd|Place|Pl|Parade|Pde|Terrace|Crescent|Rise|Way|Plaza|Park|Reserve|Res|Green|Domain|Court|Close|Highway|Esplanade|Grove|Circle|Gardens|Mews|Square)$/i);
         if (!match) return "";
         const type = match[2].toLowerCase();
         const prefix = roadTypes[type];

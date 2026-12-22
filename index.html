@@ -2231,9 +2231,14 @@ if (operatorLinks) {
       if (points.length < 2) return;
 
       const layer = L.layerGroup();
-      // Do not join stop coordinates with straight-line segments: that creates
-      // misleading zig-zag routes across roads, parks and waterways. Until a
-      // matching GTFS shape is available, show the actual trip's clickable stops.
+      // Draw the trip's ordered stop-to-stop line as well as its clickable stops.
+      // This connects only stops from the vehicle's exact scheduled trip; it is
+      // a stop-sequence guide, not a road-accurate GTFS shape.
+      const stopLine = L.polyline(
+        remainingStops.map(stop => [stop.lat, stop.lon]),
+        { color: "#087a8f", weight: 5, opacity: 0.82, lineCap: "round", lineJoin: "round" }
+      );
+      stopLine.addTo(layer);
 
       for (const stop of remainingStops) {
         const stopMarker = L.circleMarker([stop.lat, stop.lon], {
@@ -2935,9 +2940,78 @@ if (operatorLinks) {
                 Number.isFinite(previousGpsSequence) ? previousGpsSequence : Number.NEGATIVE_INFINITY
               );
 
-              // The 85 m fallback is intentionally removed. Stop advancement
-              // should come from the realtime IN_TRANSIT_TO stop_id or an actual
-              // TripUpdate departure event, not an arbitrary distance threshold.
+              // GPS departure fallback for feeds that leave current_status/stop_id
+              // stale. Arm only a stop on this exact trip, then advance as soon as
+              // the vehicle has genuinely moved away from it. This avoids the old
+              // 85 m wait while filtering out small GPS-position jitter.
+              const previousPosition = marker._stopProgressPreviousPosition;
+              const displacementFromPrevious = previousPosition
+                ? (() => {
+                    const dLat = toRad(lat - Number(previousPosition.lat));
+                    const dLon = toRad(lon - Number(previousPosition.lon));
+                    const a = Math.sin(dLat / 2) ** 2 +
+                      Math.cos(toRad(Number(previousPosition.lat))) * Math.cos(toRad(lat)) *
+                      Math.sin(dLon / 2) ** 2;
+                    return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                  })()
+                : 0;
+              marker._stopProgressPreviousPosition = { lat, lon };
+
+              const armStop = (stop, sequence) => {
+                marker._armedDepartureStop = {
+                  stopId: String(stop?.stop_id || ""),
+                  sequence: Number(sequence),
+                  distance: getStopDistance(findStop(stop?.stop_id))
+                };
+              };
+
+              // Arm the exact scheduled stop when AT says the bus is there, or
+              // when GPS places it close to that stop.
+              const currentScheduled = scheduledStops.find(item =>
+                String(item?.stop_id || "") === currentStopId &&
+                Number.isFinite(Number(item?.stop_sequence))
+              );
+              if (isStoppedAt && currentScheduled) {
+                armStop(currentScheduled, currentScheduled.stop_sequence);
+              } else if (!marker._armedDepartureStop) {
+                let closest = null;
+                let closestDistance = Infinity;
+                for (const item of scheduledStops) {
+                  const sequence = Number(item?.stop_sequence);
+                  if (!item?.stop_id || !Number.isFinite(sequence) || sequence < progressFloor) continue;
+                  const stop = findStop(item.stop_id);
+                  if (!stop) continue;
+                  const distance = getStopDistance(stop);
+                  if (distance < closestDistance) {
+                    closest = item;
+                    closestDistance = distance;
+                  }
+                }
+                if (closest && closestDistance <= 45) armStop(closest, closest.stop_sequence);
+              }
+
+              const armed = marker._armedDepartureStop;
+              if (armed && Number.isFinite(armed.sequence)) {
+                const armedStop = findStop(armed.stopId);
+                const distanceNow = armedStop ? getStopDistance(armedStop) : Infinity;
+                const hasMovedAway = displacementFromPrevious >= 10 &&
+                  Number.isFinite(distanceNow) &&
+                  distanceNow >= Number(armed.distance || 0) + 6;
+                if (hasMovedAway) {
+                  marker._gpsPassedStopSequence = Math.max(
+                    Number.isFinite(Number(marker._gpsPassedStopSequence))
+                      ? Number(marker._gpsPassedStopSequence)
+                      : Number.NEGATIVE_INFINITY,
+                    armed.sequence
+                  );
+                  marker._lastGpsStopSequence = armed.sequence + 0.001;
+                  marker._armedDepartureStop = null;
+                  progressFloor = Math.max(progressFloor, armed.sequence + 0.001);
+                } else if (Number.isFinite(distanceNow)) {
+                  armed.distance = Math.min(Number(armed.distance || distanceNow), distanceNow);
+                }
+              }
+
               const gpsCandidates = scheduledStops.filter(item => {
                 const sequence = Number(item?.stop_sequence);
                 return item?.stop_id && Number.isFinite(sequence) && sequence >= progressFloor;

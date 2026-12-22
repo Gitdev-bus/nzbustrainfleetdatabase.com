@@ -2248,9 +2248,15 @@ if (operatorLinks) {
           const etaText = eta
             ? "Expected arrival: " + eta
             : "Arrival prediction is not available from the live feed.";
+          const stopPopup = document.createElement("div");
+          const stopTitle = document.createElement("strong");
+          stopTitle.textContent = stop.name;
+          const stopEta = document.createElement("div");
+          stopEta.textContent = etaText;
+          stopPopup.append(stopTitle, stopEta);
           L.popup({ closeButton: true, autoPan: true, className: "live-route-stop-popup" })
             .setLatLng([stop.lat, stop.lon])
-            .setContent("<strong>" + escapeHtml(stop.name) + "</strong><br>" + etaText)
+            .setContent(stopPopup)
             .openOn(map);
         });
         stopMarker.bindTooltip(stop.name).addTo(layer);

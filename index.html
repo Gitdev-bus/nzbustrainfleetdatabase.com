@@ -2891,6 +2891,42 @@ if (operatorLinks) {
               );
               if (realtimeStop) return realtimeStop;
 
+              // If the realtime feed has no usable progress, locate the bus
+              // against stops on this exact scheduled trip. This is deliberately
+              // NOT a search among arbitrary nearby stops.
+              const previousTripId = marker._stopProgressTripId;
+              if (previousTripId !== tripId) {
+                marker._stopProgressTripId = tripId;
+                marker._lastGpsStopSequence = NaN;
+              }
+              const previousGpsSequence = Number(marker._lastGpsStopSequence);
+              const departedFloor = Number.isFinite(lastDepartedStopSequence)
+                ? lastDepartedStopSequence
+                : Number.NEGATIVE_INFINITY;
+              const progressFloor = Math.max(
+                departedFloor,
+                Number.isFinite(previousGpsSequence) ? previousGpsSequence : Number.NEGATIVE_INFINITY
+              );
+              const gpsCandidates = scheduledStops.filter(item => {
+                const sequence = Number(item?.stop_sequence);
+                return item?.stop_id && Number.isFinite(sequence) && sequence >= progressFloor;
+              });
+              let nearestScheduledStop = null;
+              let nearestScheduledDistance = Infinity;
+              for (const item of gpsCandidates) {
+                const stop = findStop(item.stop_id);
+                if (!stop) continue;
+                const distance = getStopDistance(stop);
+                if (distance < nearestScheduledDistance) {
+                  nearestScheduledDistance = distance;
+                  nearestScheduledStop = { stop, sequence: Number(item.stop_sequence) };
+                }
+              }
+              if (nearestScheduledStop) {
+                marker._lastGpsStopSequence = nearestScheduledStop.sequence;
+                return nearestScheduledStop.stop;
+              }
+
               const scheduledStop = chooseBySequence(
                 scheduledStops,
                 item => item.stop_id,

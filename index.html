@@ -2307,8 +2307,35 @@ if (operatorLinks) {
       return content;
     }
 
-    // Hover and clicked cards share the exact same Leaflet tooltip, anchor and offset.
-    // A clicked card stays visible until the same vehicle or an empty map area is clicked.
+    // One shared tooltip constructor guarantees identical bubble direction,
+    // centred pointer, anchor and spacing for hover and click.
+    function getVehicleInfoTooltip() {
+      if (!map._liveSharedHoverTooltip) {
+        map._liveSharedHoverTooltip = L.tooltip({
+          permanent: false,
+          interactive: false,
+          direction: "top",
+          offset: [0, -58],
+          opacity: 1,
+          className: "live-vehicle-hover-card"
+        });
+      }
+      return map._liveSharedHoverTooltip;
+    }
+
+    function showVehicleInfoTooltip(marker) {
+      if (!marker?._liveInfo) return;
+      const tooltip = getVehicleInfoTooltip();
+      tooltip.options.direction = "top";
+      tooltip.options.offset = L.point(0, -58);
+      tooltip.setLatLng(marker.getLatLng());
+      tooltip.setContent(makeHoverTooltip(marker._liveInfo));
+      if (!map.hasLayer(tooltip)) tooltip.addTo(map);
+      tooltip.update();
+      return tooltip;
+    }
+
+    // A clicked card remains pinned, using the exact same tooltip as hover.
     function closeSelectedVehicleCard() {
       if (map._activeVehicleCard && map.hasLayer(map._activeVehicleCard)) {
         map.removeLayer(map._activeVehicleCard);
@@ -2323,36 +2350,17 @@ if (operatorLinks) {
 
     function openVehicleCard(marker) {
       if (!marker?._liveInfo) return;
-
       if (map._activeVehicleCardMarker === marker && map._activeVehicleCard) {
         closeSelectedVehicleCard();
         return;
       }
-
       if (map._activeVehicleCard) closeSelectedVehicleCard();
-      if (map._liveSharedHoverTooltip && map.hasLayer(map._liveSharedHoverTooltip)) {
-        map.removeLayer(map._liveSharedHoverTooltip);
-      }
       map._liveHoverMarker = null;
 
-      if (!map._liveSharedHoverTooltip) {
-        map._liveSharedHoverTooltip = L.tooltip({
-          permanent: false,
-          interactive: false,
-          direction: "top",
-          offset: [0, -58],
-          opacity: 1,
-          className: "live-vehicle-hover-card"
-        });
-      }
-
-      const card = map._liveSharedHoverTooltip
-        .setLatLng(marker.getLatLng())
-        .setContent(makeHoverTooltip(marker._liveInfo));
-
+      const card = showVehicleInfoTooltip(marker);
+      if (!card) return;
       map._activeVehicleCard = card;
       map._activeVehicleCardMarker = marker;
-      card.addTo(map);
       updateSelectedVehicleRoute(marker);
     }
 
@@ -2598,25 +2606,9 @@ if (operatorLinks) {
             marker.on("click", () => openVehicleCard(marker));
             marker.on("mouseover", () => {
               if (!marker._liveInfo || map._activeVehicleCard) return;
-              // Reuse one tooltip instead of creating/removing a new Leaflet
-              // layer for every vehicle as the pointer moves across the map.
-              if (!map._liveSharedHoverTooltip) {
-                map._liveSharedHoverTooltip = L.tooltip({
-                  permanent: false,
-                  interactive: false,
-                  direction: "top",
-                  offset: [0, -58],
-                  opacity: 1,
-                  className: "live-vehicle-hover-card"
-                });
-              }
+              // Hover uses the same tooltip instance and exact placement as click.
               map._liveHoverMarker = marker;
-              map._liveSharedHoverTooltip
-                .setLatLng(marker.getLatLng())
-                .setContent(makeHoverTooltip(marker._liveInfo));
-              if (!map.hasLayer(map._liveSharedHoverTooltip)) {
-                map._liveSharedHoverTooltip.addTo(map);
-              }
+              showVehicleInfoTooltip(marker);
             });
             marker.on("mouseout", () => {
               if (map._liveHoverMarker === marker) {

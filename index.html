@@ -1725,16 +1725,16 @@ if (operatorLinks) {
       };
       const translatePart = part => {
         const cleaned = part.trim().replace(/\bPakuranga\b/gi, "Pakūranga").replace(/\s+/g, " ");
-        const numberedName = cleaned.match(/^(\\d+)\\s+(.+)$/);
+        const numberedName = cleaned.match(/^(\d+)\s+(.+)$/);
         if (numberedName) {
           const numberInMaori = maoriNumber(numberedName[1]);
           const translatedAddress = translatePart(numberedName[2]);
           if (numberInMaori && translatedAddress) {
-            const capitalisedNumber = numberInMaori.replace(/(^|\\s)\\S/g, letter => letter.toUpperCase());
+            const capitalisedNumber = numberInMaori.replace(/(^|\s)\S/g, letter => letter.toUpperCase());
             return capitalisedNumber + " o " + translatedAddress;
           }
           if (numberInMaori) {
-            const capitalisedNumber = numberInMaori.replace(/(^|\\s)\\S/g, letter => letter.toUpperCase());
+            const capitalisedNumber = numberInMaori.replace(/(^|\s)\S/g, letter => letter.toUpperCase());
             return capitalisedNumber + " o " + numberedName[2].trim();
           }
         }

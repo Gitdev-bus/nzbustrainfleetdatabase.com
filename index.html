@@ -1579,9 +1579,11 @@ if (operatorLinks) {
     const map = L.map(mapEl, {
       zoomControl: false,
       preferCanvas: true,
-      zoomAnimation: true,
-      fadeAnimation: true,
-      markerZoomAnimation: true,
+      // Disable costly animated tile/marker transitions on touch devices.
+      // This reduces memory pressure and avoids Safari/iOS rendering crashes.
+      zoomAnimation: !isTouchMap,
+      fadeAnimation: !isTouchMap,
+      markerZoomAnimation: !isTouchMap,
       zoomSnap: 0.5,
       zoomDelta: 0.5,
       easeLinearity: 0.25,
@@ -1677,6 +1679,10 @@ if (operatorLinks) {
 
     const busStopsLayer = L.layerGroup().addTo(map);
     const busStopRenderer = L.canvas({ padding: 0.5 });
+    // Keep permanent fleet labels deliberately limited: each Leaflet tooltip
+    // creates DOM, which is expensive on iPhone/iPad Safari.
+    const fleetLabelLimit = isTouchMap ? 100 : 450;
+    const fleetLabelMinZoom = isTouchMap ? 12 : 10;
     const busStopMarkerById = new Map();
     const busStopDataById = new Map();
 
@@ -2078,7 +2084,7 @@ if (operatorLinks) {
       }
 
       let renderedStops = 0;
-      const stopLimit = 200;
+      const stopLimit = isTouchMap ? 80 : 200;
       for (const stop of busStopsData) {
         if (renderedStops >= stopLimit) break;
         const stopId = String(stop?.stop_id || "").trim();
@@ -2093,7 +2099,9 @@ if (operatorLinks) {
         let stopLayers = busStopMarkerById.get(stopId);
         if (!stopLayers) {
           const stopMarker = L.circleMarker([lat, lon], {
-            renderer: L.svg(),
+            // Reuse the shared canvas renderer instead of creating a new SVG
+            // renderer for every stop (which can create hundreds of SVG roots).
+            renderer: busStopRenderer,
             radius: hitRadius,
             color: "#38566b",
             weight: 1,
@@ -2540,10 +2548,8 @@ if (operatorLinks) {
         const seen = new Set();
         const christmasBusesSeen = new Set();
         const liveFleetPositions = {};
-        // Permanent fleet-number tooltips are DOM elements. Cap them to keep
-        // Leaflet responsive when the live feed contains well over 1,000 vehicles.
+        // Keep DOM tooltip count low; vehicle dots remain available at every zoom.
         let renderedFleetLabels = 0;
-        const fleetLabelLimit = 1500;
         const visibleMapBounds = map.getBounds();
         const currentMapZoom = map.getZoom();
 
@@ -3176,7 +3182,7 @@ if (operatorLinks) {
 
           const isInsideMapView = visibleMapBounds.contains([lat, lon]);
           const showFleetLabel = Boolean(label) && isInsideMapView &&
-            renderedFleetLabels < fleetLabelLimit && currentMapZoom >= 10;
+            renderedFleetLabels < fleetLabelLimit && currentMapZoom >= fleetLabelMinZoom;
           if (showFleetLabel) {
             renderedFleetLabels++;
             if (!marker.getTooltip()) {
@@ -3261,7 +3267,7 @@ if (operatorLinks) {
     let fleetLabelRenderFrame = 0;
     function updateVisibleFleetLabels() {
       const bounds = map.getBounds();
-      const shouldShowLabels = map.getZoom() >= 10;
+      const shouldShowLabels = map.getZoom() >= fleetLabelMinZoom;
       let rendered = 0;
       for (const marker of markerById.values()) {
         const info = marker._liveInfo;
@@ -3376,9 +3382,11 @@ if (operatorLinks) {
     statusEl.dataset.state = "loading";
     refreshVehicles();
     // Avoid background polling while the tab is hidden; refresh as soon as it is visible again.
+    // A slightly slower polling cadence on iOS reduces sustained CPU/network
+    // pressure while keeping positions reasonably fresh.
     window.setInterval(() => {
       if (!document.hidden) refreshVehicles();
-    }, 20000);
+    }, isTouchMap ? 30000 : 20000);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
         map.invalidateSize({ pan: false });

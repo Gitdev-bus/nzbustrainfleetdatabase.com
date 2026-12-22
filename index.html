@@ -2212,14 +2212,19 @@ if (operatorLinks) {
         if (hasCurrent && Number.isFinite(passedSequence) && sequence <= passedSequence) return false;
         if (hasCurrent && sequence < currentSequence) return false;
         if (!hasCurrent && Number.isFinite(passedSequence) && sequence <= passedSequence) return false;
-        // Selecting a stop focuses the map on that stop and the journey beyond it.
-        if (Number.isFinite(selectedSequence) && sequence < selectedSequence) return false;
+        // Once a user selects a stop, treat it as the new route cutoff:
+        // remove that stop and every earlier stop/segment, like AnyTrip.
+        if (Number.isFinite(selectedSequence) && sequence <= selectedSequence) return false;
         return true;
       });
       if (!remainingStops.length) return;
 
       const points = [];
-      if (Number.isFinite(Number(info.vehicleLat)) && Number.isFinite(Number(info.vehicleLon))) {
+      // Before a stop is selected, connect the live vehicle to the next stop.
+      // After selection, draw only the remaining route beyond the selected stop.
+      if (!Number.isFinite(selectedSequence) &&
+          Number.isFinite(Number(info.vehicleLat)) &&
+          Number.isFinite(Number(info.vehicleLon))) {
         points.push([Number(info.vehicleLat), Number(info.vehicleLon)]);
       }
       for (const stop of remainingStops) points.push([stop.lat, stop.lon]);

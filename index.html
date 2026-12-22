@@ -2881,6 +2881,16 @@ if (operatorLinks) {
 
             const chooseNextTripStop = () => {
               const findStop = stopId => busStopDataById.get(String(stopId || "").trim()) || null;
+
+              // GTFS-Realtime defines stop_id as the stop being approached when
+              // current_status is IN_TRANSIT_TO. Use it immediately: do not wait
+              // for the bus to travel an arbitrary GPS distance from the stop it
+              // has just departed.
+              if (isInTransitTo && currentStopId) {
+                const vehicleNextStop = findStop(currentStopId);
+                if (vehicleNextStop) return vehicleNextStop;
+              }
+
               const chooseBySequence = (items, getId, getSequence) => {
                 let candidates = items.filter(item => getId(item) && Number.isFinite(getSequence(item)));
 
@@ -2925,23 +2935,9 @@ if (operatorLinks) {
                 Number.isFinite(previousGpsSequence) ? previousGpsSequence : Number.NEGATIVE_INFINITY
               );
 
-              // A GPS-selected stop remains the target while the bus is nearby.
-              // Once it has moved clearly beyond that stop, advance to the next
-              // stop on this exact trip instead of repeatedly reporting the one
-              // it has already left (e.g. Panmure Stop B -> Williams Avenue).
-              if (Number.isFinite(previousGpsSequence)) {
-                const previousItem = scheduledStops.find(item =>
-                  Number(item?.stop_sequence) === previousGpsSequence
-                );
-                const previousStop = previousItem ? findStop(previousItem.stop_id) : null;
-                if (previousStop && getStopDistance(previousStop) > 85) {
-                  const nextItem = scheduledStops.find(item =>
-                    Number(item?.stop_sequence) > previousGpsSequence && item?.stop_id
-                  );
-                  if (nextItem) progressFloor = Number(nextItem.stop_sequence);
-                }
-              }
-
+              // The 85 m fallback is intentionally removed. Stop advancement
+              // should come from the realtime IN_TRANSIT_TO stop_id or an actual
+              // TripUpdate departure event, not an arbitrary distance threshold.
               const gpsCandidates = scheduledStops.filter(item => {
                 const sequence = Number(item?.stop_sequence);
                 return item?.stop_id && Number.isFinite(sequence) && sequence >= progressFloor;

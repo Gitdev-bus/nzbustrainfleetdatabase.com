@@ -3427,3 +3427,12 @@ body:has(.quick-stats) .quick-stats {
 :root[data-theme="dark"] .year-review-closing {
   color: #d5e0e8;
 }
+
+
+/* Keep fleet-number pills from drawing over an open vehicle information card. */
+#live-vehicle-map.has-vehicle-info-card .live-vehicle-fleet-label {
+  visibility: hidden !important;
+}
+#live-vehicle-map .leaflet-tooltip.live-vehicle-hover-card {
+  z-index: 10000 !important;
+}

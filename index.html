@@ -2330,6 +2330,7 @@ if (operatorLinks) {
       tooltip.options.offset = L.point(0, -58);
       tooltip.setLatLng(marker.getLatLng());
       tooltip.setContent(makeHoverTooltip(marker._liveInfo));
+      map.getContainer().classList.add("has-vehicle-info-card");
       if (!map.hasLayer(tooltip)) tooltip.addTo(map);
       tooltip.update();
       return tooltip;
@@ -2342,6 +2343,7 @@ if (operatorLinks) {
       }
       map._activeVehicleCard = null;
       map._activeVehicleCardMarker = null;
+      map.getContainer().classList.remove("has-vehicle-info-card");
       if (map._activeVehicleRouteLayer) {
         map.removeLayer(map._activeVehicleRouteLayer);
         map._activeVehicleRouteLayer = null;
@@ -2503,8 +2505,9 @@ if (operatorLinks) {
       }
       try {
         const { data, error } = await supabase.functions.invoke("at-realtime-vehicles", {
-          // Keep asking until the GTFS stop lookup has actually arrived.
-          body: { includeStops: true }
+          // Load live positions without waiting for the separate GTFS stop lookup.
+          // Stop names and trip sequences are fetched independently below.
+          body: { includeStops: false }
         });
         if (error) throw error;
         if (!busStopsLoaded && Array.isArray(data?.busStops) && data.busStops.length) {
@@ -2615,6 +2618,9 @@ if (operatorLinks) {
                 map._liveHoverMarker = null;
                 if (map._liveSharedHoverTooltip && map.hasLayer(map._liveSharedHoverTooltip)) {
                   map.removeLayer(map._liveSharedHoverTooltip);
+                }
+                if (!map._activeVehicleCard) {
+                  map.getContainer().classList.remove("has-vehicle-info-card");
                 }
               }
             });

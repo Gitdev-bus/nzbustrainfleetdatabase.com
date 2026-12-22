@@ -2202,17 +2202,18 @@ if (operatorLinks) {
       const info = marker?._liveInfo;
       if (!info || !Array.isArray(info.routeStops) || !info.routeStops.length) return;
 
-      const hasCurrent = Number.isFinite(Number(info.routeCurrentStopSequence));
       const currentSequence = Number(info.routeCurrentStopSequence);
       const passedSequence = Number(info.routePassedSequence);
+      const hasCurrent = Number.isFinite(currentSequence);
+      const selectedSequence = Number(marker._selectedRouteStopSequence);
       const remainingStops = info.routeStops.filter(stop => {
         const sequence = Number(stop.sequence);
         if (!Number.isFinite(sequence)) return false;
-        if (hasCurrent && Number.isFinite(passedSequence)) {
-          return sequence >= currentSequence && sequence > passedSequence;
-        }
-        if (hasCurrent) return sequence >= currentSequence;
-        if (Number.isFinite(passedSequence)) return sequence > passedSequence;
+        if (hasCurrent && Number.isFinite(passedSequence) && sequence <= passedSequence) return false;
+        if (hasCurrent && sequence < currentSequence) return false;
+        if (!hasCurrent && Number.isFinite(passedSequence) && sequence <= passedSequence) return false;
+        // Selecting a stop focuses the map on that stop and the journey beyond it.
+        if (Number.isFinite(selectedSequence) && sequence < selectedSequence) return false;
         return true;
       });
       if (!remainingStops.length) return;
@@ -2226,20 +2227,33 @@ if (operatorLinks) {
 
       const layer = L.layerGroup();
       L.polyline(points, {
-        color: "#087a8f",
-        weight: 5,
-        opacity: 0.88,
-        lineCap: "round",
-        lineJoin: "round"
+        color: "#087a8f", weight: 5, opacity: 0.88,
+        lineCap: "round", lineJoin: "round"
       }).addTo(layer);
+
       for (const stop of remainingStops) {
-        L.circleMarker([stop.lat, stop.lon], {
-          radius: 4,
-          color: "#075467",
-          weight: 2,
-          fillColor: "#ffffff",
-          fillOpacity: 1
-        }).bindTooltip(String(stop.sequence) + ". " + stop.name).addTo(layer);
+        const stopMarker = L.circleMarker([stop.lat, stop.lon], {
+          radius: Number.isFinite(selectedSequence) && stop.sequence === selectedSequence ? 7 : 5,
+          color: "#075467", weight: 2,
+          fillColor: Number.isFinite(selectedSequence) && stop.sequence === selectedSequence ? "#10a0a7" : "#ffffff",
+          fillOpacity: 1, interactive: true
+        });
+        stopMarker.on("click", event => {
+          L.DomEvent.stopPropagation(event);
+          marker._selectedRouteStopSequence = Number(stop.sequence);
+          updateSelectedVehicleRoute(marker);
+          const eta = Number.isFinite(Number(stop.predictedArrival))
+            ? new Date(Number(stop.predictedArrival) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : "";
+          const etaText = eta
+            ? "Expected arrival: " + eta
+            : "Arrival prediction is not available from the live feed.";
+          L.popup({ closeButton: true, autoPan: true, className: "live-route-stop-popup" })
+            .setLatLng([stop.lat, stop.lon])
+            .setContent("<strong>" + escapeHtml(stop.name) + "</strong><br>" + etaText)
+            .openOn(map);
+        });
+        stopMarker.bindTooltip(stop.name).addTo(layer);
       }
       layer.addTo(map);
       map._activeVehicleRouteLayer = layer;
@@ -2267,14 +2281,7 @@ if (operatorLinks) {
       addInfo("Route", info.routeName || info.routeId || "");
       if (Array.isArray(info.routeStops) && info.routeStops.length) {
         addInfo("Stops in scheduled trip", info.routeStops.length + (info.routeStops.length === 1 ? " stop" : " stops"));
-        const stopList = document.createElement("div");
-        stopList.className = "live-vehicle-secondary";
-        stopList.textContent = "Stop sequence: " + info.routeStops.map(stop => stop.name).join(" → ");
-        content.appendChild(stopList);
-        const note = document.createElement("div");
-        note.className = "live-vehicle-secondary";
-        note.textContent = "Full scheduled stop sequence from AT GTFS.";
-        content.appendChild(note);
+        // Keep the vehicle card compact; individual stops are selectable on the map.
       } else {
         addInfo("Route stops", "Not supplied by the live trip feed");
       }
@@ -2999,14 +3006,25 @@ if (operatorLinks) {
             .map(stopUpdate => {
               const stopId = String(stopUpdate?.stop_id || "").trim();
               const stop = busStopDataById.get(stopId);
-              const sequence = Number(stopUpdate?.stop_sequence);
+              const sequence = Number(stopUpdate?.stop_sequence ?? stopUpdate?.stopSequence);
               if (!stopId || !stop || !Number.isFinite(sequence)) return null;
+              const realtimeUpdate = Array.isArray(stopTimeUpdates)
+                ? stopTimeUpdates.find(update =>
+                    String(update?.stop_id ?? update?.stopId ?? "") === stopId &&
+                    Number(update?.stop_sequence ?? update?.stopSequence) === sequence)
+                : null;
+              const predictedArrival = Number(
+                realtimeUpdate?.arrival?.time ??
+                realtimeUpdate?.departure?.time ??
+                NaN
+              );
               return {
                 stopId,
                 name: String(stop.stop_name || stopNames[stopId] || "").trim().replace(/\\bPakuranga\\b/gi, "Pakūranga"),
                 lat: Number(stop.stop_lat),
                 lon: Number(stop.stop_lon),
-                sequence
+                sequence,
+                predictedArrival: Number.isFinite(predictedArrival) && predictedArrival > 0 ? predictedArrival : NaN
               };
             })
             .filter(stop => stop && stop.name && Number.isFinite(stop.lat) && Number.isFinite(stop.lon))
